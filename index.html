@@ -4,46 +4,58 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Classroom Pulse</title>
-    <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
         .vote-btn { transition: all 0.2s; }
         .vote-btn:active { transform: scale(0.9); }
+        .loading-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen flex items-center justify-center p-4 font-sans">
 
     <div id="app" class="bg-white shadow-xl rounded-2xl p-6 w-full max-w-md border border-slate-200">
         <!-- Header -->
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-slate-800">Classroom Pulse</h1>
-            <p id="status" class="text-sm text-slate-500">Connecting to Google Sheets...</p>
+        <div class="mb-6 flex justify-between items-start">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800">Classroom Pulse</h1>
+                <p id="status" class="text-sm text-slate-500">Connecting...</p>
+            </div>
+            <div id="syncIcon" class="h-2 w-2 rounded-full bg-slate-300"></div>
         </div>
 
         <!-- Question Display -->
-        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
-            <p id="displayQuestion" class="text-blue-900 font-medium italic text-lg">Loading question...</p>
+        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 min-h-[80px] flex items-center">
+            <p id="displayQuestion" class="text-blue-900 font-medium italic text-lg">Waiting for teacher to post a question...</p>
         </div>
 
         <!-- Voting Buttons -->
+        <p class="text-xs font-bold text-slate-400 mb-3 uppercase tracking-wider">Your Vote</p>
         <div id="voteContainer" class="grid grid-cols-5 gap-2 mb-8">
-            <button onclick="castVote(1)" class="vote-btn h-16 rounded-lg bg-red-100 text-red-700 font-bold text-xl hover:bg-red-200">1</button>
-            <button onclick="castVote(2)" class="vote-btn h-16 rounded-lg bg-orange-100 text-orange-700 font-bold text-xl hover:bg-orange-200">2</button>
-            <button onclick="castVote(3)" class="vote-btn h-16 rounded-lg bg-yellow-100 text-yellow-700 font-bold text-xl hover:bg-yellow-200">3</button>
-            <button onclick="castVote(4)" class="vote-btn h-16 rounded-lg bg-lime-100 text-lime-700 font-bold text-xl hover:bg-lime-200">4</button>
-            <button onclick="castVote(5)" class="vote-btn h-16 rounded-lg bg-green-100 text-green-700 font-bold text-xl hover:bg-green-200">5</button>
+            <button onclick="castVote(1)" class="vote-btn h-16 rounded-lg bg-red-100 text-red-700 font-bold text-xl hover:bg-red-200 border-b-4 border-red-200 active:border-b-0">1</button>
+            <button onclick="castVote(2)" class="vote-btn h-16 rounded-lg bg-orange-100 text-orange-700 font-bold text-xl hover:bg-orange-200 border-b-4 border-orange-200 active:border-b-0">2</button>
+            <button onclick="castVote(3)" class="vote-btn h-16 rounded-lg bg-yellow-100 text-yellow-700 font-bold text-xl hover:bg-yellow-200 border-b-4 border-yellow-200 active:border-b-0">3</button>
+            <button onclick="castVote(4)" class="vote-btn h-16 rounded-lg bg-lime-100 text-lime-700 font-bold text-xl hover:bg-lime-200 border-b-4 border-lime-200 active:border-b-0">4</button>
+            <button onclick="castVote(5)" class="vote-btn h-16 rounded-lg bg-green-100 text-green-700 font-bold text-xl hover:bg-green-200 border-b-4 border-green-200 active:border-b-0">5</button>
         </div>
 
         <!-- Teacher Controls -->
         <details class="mt-8 border-t pt-4">
-            <summary class="text-xs text-slate-400 cursor-pointer hover:text-slate-600">Teacher Admin</summary>
+            <summary class="text-xs text-slate-400 cursor-pointer hover:text-slate-600 transition-colors">Teacher Administration</summary>
             <div class="mt-4 space-y-3">
-                <input type="text" id="newQuestion" placeholder="Type new question..." class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <button onclick="setNewQuestion()" class="w-full bg-slate-800 text-white py-2 rounded-lg text-sm font-medium hover:bg-slate-900">Push New Question</button>
+                <div class="flex flex-col gap-2">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase">New Question</label>
+                    <input type="text" id="newQuestion" placeholder="e.g. How well do you understand...?" class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                </div>
+                <button id="pushBtn" onclick="setNewQuestion()" class="w-full bg-slate-800 text-white py-2 rounded-lg text-sm font-medium hover:bg-slate-900 transition-colors shadow-sm">Push to Students</button>
                 
                 <!-- Simple Chart -->
-                <div id="results" class="mt-4 pt-4 border-t">
-                    <p class="text-xs font-bold text-slate-500 mb-2 uppercase">Live Results</p>
-                    <div id="chartBars" class="space-y-2">
+                <div id="results" class="mt-6 pt-4 border-t border-slate-100">
+                    <div class="flex justify-between items-center mb-3">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Live Results</p>
+                        <span id="totalVotes" class="text-[10px] bg-slate-100 px-2 py-0.5 rounded text-slate-500">0 votes</span>
+                    </div>
+                    <div id="chartBars" class="space-y-3">
                         <!-- Bars injected here -->
                     </div>
                 </div>
@@ -56,60 +68,103 @@
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby44L3_76cQPx5HuLOeLfWhN8BG7uupk1MHRtvWoYFHAoBQmJwQNp5sr_ugRxGS46Q3rA/exec"; 
 
         async function refreshData() {
-            if(!SCRIPT_URL) {
-                document.getElementById('status').innerText = "⚠️ Missing Web App URL in code";
+            if(!SCRIPT_URL || SCRIPT_URL.includes("PASTE_YOUR")) {
+                updateStatus("⚠️ Setup Required", "bg-red-500");
                 return;
             }
             try {
                 const response = await fetch(SCRIPT_URL);
                 const data = await response.json();
-                document.getElementById('displayQuestion').innerText = data.question;
+                
+                // Only update text if it changed to prevent flicker
+                if (document.getElementById('displayQuestion').innerText !== data.question) {
+                    document.getElementById('displayQuestion').innerText = data.question;
+                }
+                
                 updateChart(data.votes);
-                document.getElementById('status').innerText = "Live: Synchronized";
+                updateStatus("Live: Sync Complete", "bg-green-500");
             } catch (e) {
-                document.getElementById('status').innerText = "Offline";
+                console.error(e);
+                updateStatus("Reconnecting...", "bg-yellow-500");
             }
         }
 
+        function updateStatus(text, colorClass) {
+            document.getElementById('status').innerText = text;
+            const icon = document.getElementById('syncIcon');
+            icon.className = `h-2 w-2 rounded-full ${colorClass}`;
+        }
+
         async function castVote(val) {
-            document.getElementById('status').innerText = "Sending vote...";
-            await fetch(SCRIPT_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                body: JSON.stringify({ action: 'vote', value: val })
-            });
-            document.getElementById('status').innerText = "Vote cast! Updating...";
-            setTimeout(refreshData, 1000);
+            const btnContainer = document.getElementById('voteContainer');
+            btnContainer.style.opacity = "0.5";
+            btnContainer.style.pointerEvents = "none";
+            
+            updateStatus("Sending vote...", "bg-blue-500 loading-pulse");
+            
+            try {
+                // Use standard fetch with text/plain to avoid CORS preflight issues
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'vote', value: val })
+                });
+                updateStatus("Vote recorded!", "bg-green-500");
+            } catch (e) {
+                updateStatus("Error sending vote", "bg-red-500");
+            } finally {
+                setTimeout(() => {
+                    btnContainer.style.opacity = "1";
+                    btnContainer.style.pointerEvents = "auto";
+                    refreshData();
+                }, 800);
+            }
         }
 
         async function setNewQuestion() {
             const q = document.getElementById('newQuestion').value;
             if(!q) return;
-            document.getElementById('status').innerText = "Updating question...";
-            await fetch(SCRIPT_URL, {
-                method: 'POST',
-                mode: 'no-cors',
-                body: JSON.stringify({ action: 'setQuestion', question: q })
-            });
-            document.getElementById('newQuestion').value = "";
-            setTimeout(refreshData, 1000);
+            
+            const btn = document.getElementById('pushBtn');
+            btn.disabled = true;
+            btn.innerText = "Pushing...";
+            
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'setQuestion', question: q })
+                });
+                document.getElementById('newQuestion').value = "";
+                updateStatus("Question Updated!", "bg-green-500");
+            } catch (e) {
+                updateStatus("Update failed", "bg-red-500");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Push to Students";
+                setTimeout(refreshData, 1000);
+            }
         }
 
         function updateChart(votes) {
             const container = document.getElementById('chartBars');
             container.innerHTML = "";
             const max = Math.max(...votes, 1);
+            const total = votes.reduce((a, b) => a + b, 0);
+            document.getElementById('totalVotes').innerText = `${total} votes`;
+            
+            const colors = ['bg-red-400', 'bg-orange-400', 'bg-yellow-400', 'bg-lime-400', 'bg-green-400'];
             
             votes.forEach((count, i) => {
                 const pct = (count / max) * 100;
                 const row = document.createElement('div');
-                row.className = "flex items-center gap-2";
+                row.className = "space-y-1";
                 row.innerHTML = `
-                    <span class="text-xs w-4">${i+1}</span>
-                    <div class="flex-1 bg-slate-100 h-4 rounded-full overflow-hidden">
-                        <div class="bg-blue-500 h-full transition-all duration-500" style="width: ${pct}%"></div>
+                    <div class="flex justify-between text-[10px] font-bold text-slate-400 uppercase">
+                        <span>Option ${i+1}</span>
+                        <span>${count}</span>
                     </div>
-                    <span class="text-xs font-bold text-slate-600 w-6">${count}</span>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div class="${colors[i]} h-full transition-all duration-1000" style="width: ${pct}%"></div>
+                    </div>
                 `;
                 container.appendChild(row);
             });
